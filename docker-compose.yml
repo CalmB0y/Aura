@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  db:
+    image: pgvector/pgvector:pg15-trixie
+    container_name: aura_db
+    env_file:
+      - .env
+    ports:
+      - "${POSTGRES_PORT}:5432"   # хост:контейнер
+    volumes:
+      - pgdata:/var/lib/postgresql/data                 # persist данных
+      - ./db/init:/docker-entrypoint-initdb.d:ro        # авто-инициализация схемы при первом запуске
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    
+  api:
+    build: ./api
+    container_name: aura_api
+    env_file:
+      - .env
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
